@@ -1,0 +1,37 @@
+# ============================================================
+# Claude Code Custom Launcher — 用户配置文件
+# ============================================================
+# 首次使用请根据需求修改下方配置。
+# 也可通过 claude-custom --gui 在图形界面中修改。
+# ============================================================
+
+# 后端选择: deepseek / anthropic / openai / custom
+backend: deepseek
+
+# 默认使用国内 npm 镜像源
+mirror: true
+
+# 是否跳过启动前自动检查更新
+skip_check: false
+
+# 自定义 CC 可执行文件路径（留空则自动检测）
+custom_exe_path: ""
+
+# 环境变量（按需取消注释并填写，留空则保留系统原始值）
+env:
+  # ── 后端连接 ──
+  # ANTHROPIC_BASE_URL: "https://api.deepseek.com/anthropic"
+
+  # ── 模型选择 ──
+  # ANTHROPIC_MODEL: ""
+  # ANTHROPIC_DEFAULT_OPUS_MODEL: ""
+  # ANTHROPIC_DEFAULT_SONNET_MODEL: ""
+  # ANTHROPIC_DEFAULT_HAIKU_MODEL: ""
+  # CLAUDE_CODE_SUBAGENT_MODEL: ""
+
+  # ── 行为设置 ──
+  # CLAUDE_CODE_EFFORT_LEVEL: ""
+  # CLAUDE_LANGUAGE: ""
+
+# 启动预设（可在 GUI 中管理，也可手工添加）
+launch_presets: {}
