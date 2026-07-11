@@ -59,7 +59,11 @@ def launch_cc(
     返回:
         CC 的退出码
     """
-    exe_path = config.get_claude_exe()
+    try:
+        exe_path = config.get_claude_exe()
+    except FileNotFoundError as e:
+        print(f"\n{e}", file=sys.stderr)
+        return 1
 
     # ── 1. 环境变量 ────────────────────────────────────
     env_manager = get_env_manager()

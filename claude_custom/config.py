@@ -124,8 +124,12 @@ def get_claude_exe() -> Path:
     exe = resolve_exe_path()
     if not exe or not exe.exists():
         raise FileNotFoundError(
-            f"Claude Code 可执行文件未找到。\n"
-            f"请设置环境变量 CLAUDECODE_EXE_PATH 或在 user_config.yaml 中指定 custom_exe_path\n"
-            f"默认路径: {MAIN_DIR / 'node_modules/@anthropic-ai/claude-code/bin/claude.exe'}"
+            f"错误: 找不到 Claude Code 可执行文件\n\n"
+            f"修复方法（任选其一）:\n"
+            f"  1. 设置环境变量:\n"
+            f"     set CLAUDECODE_EXE_PATH=D:\\path\\to\\claude.exe\n\n"
+            f"  2. 编辑 {USER_CONFIG_FILE.name}，添加:\n"
+            f"     custom_exe_path: D:\\path\\to\\claude.exe\n\n"
+            f"默认搜索路径: {MAIN_DIR / 'node_modules' / '@anthropic-ai' / 'claude-code' / 'bin' / 'claude.exe'}"
         )
     return exe

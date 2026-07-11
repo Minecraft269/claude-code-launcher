@@ -108,22 +108,33 @@ def main():
     init_project = bool(custom_args.get("--init"))
     skip_check = bool(custom_args.get("--skip-check") or custom_args.get("-s"))
 
-    # Dry-run 预览模式
-    if custom_args.get("--dry-run") or custom_args.get("-n"):
-        _dry_run(model, effort, lang, work_dir, skip_check, passthru_args)
-        sys.exit(0)
+    try:
+        # Dry-run 预览模式
+        if custom_args.get("--dry-run") or custom_args.get("-n"):
+            _dry_run(model, effort, lang, work_dir, skip_check, passthru_args)
+            sys.exit(0)
 
-    exit_code = launch_cc(
-        passthru_args=passthru_args,
-        work_dir=work_dir,
-        model=model,
-        effort=effort,
-        lang=lang,
-        api_key=api_key,
-        init_project=init_project,
-        skip_check=skip_check,
-    )
-    sys.exit(exit_code)
+        exit_code = launch_cc(
+            passthru_args=passthru_args,
+            work_dir=work_dir,
+            model=model,
+            effort=effort,
+            lang=lang,
+            api_key=api_key,
+            init_project=init_project,
+            skip_check=skip_check,
+        )
+        sys.exit(exit_code)
+    except FileNotFoundError as e:
+        print(f"\n{e}", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        print("\n[中断] 用户取消", file=sys.stderr)
+        sys.exit(130)
+    except Exception as e:
+        print(f"\n[错误] 启动失败: {e}", file=sys.stderr)
+        print("如需查看详细信息，请运行 claude-custom --doctor", file=sys.stderr)
+        sys.exit(1)
 
 
 def _run_management(actions: dict):
