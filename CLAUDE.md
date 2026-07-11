@@ -11,9 +11,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-Claude Code Custom Launcher — Claude Code 的 Python 通用启动器，支持多后端切换、环境变量管理、插件更新和配置 GUI。不是一个 pip 包，通过 `python -m claude_custom` 直接运行。
+Claude Code Custom Launcher — Claude Code 的 Python 通用启动器，支持多后端切换、环境变量管理、插件更新和配置 GUI。不是一个 pip 包，通过 `python -m claude_custom` 直接运行。要求 Python 3.10+。
+
+**三个入口点：**
+- `claude-custom.cmd` → 普通用户 CLI 入口（设置 PYTHONPATH 后调用 `python -m claude_custom`）
+- `python -m claude_custom` → 开发者直接调用
+- `claude-config.pyw` → GUI 独立入口（双击启动，无控制台窗口）
 
 ## 常用命令
+
+```bash
+# 首次安装依赖
+pip install -r requirements.txt
+```
 
 ```bash
 # 直接启动
@@ -95,5 +105,6 @@ __main__.py:main()
 
 ## 配置
 
+- **Python**: 3.10+
 - `user_config.yaml`：用户可编辑，`backend`/`mirror`/`skip_check`/`custom_exe_path`/`env`/`launch_presets`
 - 环境变量优先级：命令行参数 > `user_config.yaml` `env:` > 系统环境变量 > 代码内置默认值
