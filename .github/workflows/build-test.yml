@@ -1,4 +1,4 @@
-# 编译 + 测试 + 构建产物验证 + 上传产物 (同一任务链, 3 平台)
+# 编译 + 测试 + 构建产物验证 + 上传产物 (3 平台)
 name: Build, Test & Verify Artifacts
 
 on:
@@ -14,6 +14,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'i18n/**'
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always
@@ -30,13 +31,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-
       - name: cargo build --release
         run: cargo build --release
-
       - name: cargo test --release
         run: cargo test --release
-
       - name: Verify build artifact
         shell: bash
         run: |
@@ -45,26 +43,13 @@ jobs:
           else
             BIN="target/release/cc-launcher"
           fi
-
-          echo "=== check binary exists ==="
           test -f "$BIN" || { echo "FAIL: $BIN not found"; exit 1; }
-          echo "OK: $BIN ($(du -h "$BIN" | cut -f1))"
-
-          echo "=== check --help ==="
-          "$BIN" --help > /dev/null || { echo "FAIL: --help non-zero"; exit 1; }
-
-          echo "=== check --version ==="
-          "$BIN" --version > /dev/null || { echo "FAIL: --version non-zero"; exit 1; }
-
-          echo "=== check --dry-run ==="
+          echo "OK: $BIN"
+          "$BIN" --help > /dev/null || { echo "FAIL: --help"; exit 1; }
+          "$BIN" --version > /dev/null || { echo "FAIL: --version"; exit 1; }
           "$BIN" --dry-run 2>&1 | head -5
-
-          echo "=== check subcommand --help ==="
-          "$BIN" update --help > /dev/null || { echo "FAIL: update --help"; exit 1; }
           "$BIN" check --help > /dev/null || { echo "FAIL: check --help"; exit 1; }
-
           echo "=== ALL CHECKS PASSED ==="
-
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

@@ -14,6 +14,7 @@ on:
       - 'src/i18n/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
+  workflow_dispatch:
 
 jobs:
   i18n-tests:

@@ -12,6 +12,7 @@ on:
       - 'src/config/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
+  workflow_dispatch:
 
 env:
   RUSTFLAGS: "-D warnings"

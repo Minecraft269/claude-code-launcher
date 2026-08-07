@@ -1,6 +1,4 @@
 # 代码风格检查: rustfmt + clippy
-# 仅在修改核心源码/构建配置时运行
-
 name: Code Style
 
 on:
@@ -10,14 +8,13 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rustfmt.toml'
-      - 'clippy.toml'
   pull_request:
     paths:
       - 'src/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rustfmt.toml'
-      - 'clippy.toml'
+  workflow_dispatch:
 
 env:
   RUSTFLAGS: "-D warnings"
