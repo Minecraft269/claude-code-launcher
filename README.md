@@ -1,173 +1,136 @@
-# Claude Code Custom Launcher
+# CC Launcher (cc-launcher)
 
-> **免责声明**
+A config-driven launcher for Claude Code: multi-source updates, self-healing repair, environment injection, internationalization.
+
+> 中文: see [README.zh-CN.md](README.zh-CN.md)
+
+> **Disclaimer**
 >
-> 本项目为第三方社区工具，**非 Anthropic 官方产品**，与 Anthropic PBC 及 Claude Code 开发团队无任何关联、赞助或认可关系。
+> This is a third-party community tool, **not an official Anthropic product**, and has no affiliation with Anthropic PBC or the Claude Code team.
 >
-> - 本工具通过环境变量和命令行参数对 Claude Code 进行封装启动，不修改、分发或逆向 Claude Code 本身。
-> - 多后端支持（DeepSeek、OpenAI 等）仅为用户提供便利，不代表相关服务商的官方推荐。使用第三方后端请自行阅读并遵守其服务条款。
-> - **API Key 安全**: 请妥善保管您的 API Key。本工具仅在本地运行，不会上传或泄露您的凭据。建议使用系统凭据管理器（Windows Credential Manager / macOS Keychain）存储，避免明文保存。
-> - 本工具按"现状"提供，不提供任何明示或默示的担保。使用本工具产生的 API 调用费用、数据丢失、服务中断等问题，作者不承担任何责任。
-> - Claude Code 更新可能导致本工具部分功能失效，请及时关注本仓库的更新。
->
-> 使用本工具即表示您已阅读并同意上述条款。
+> - This tool wraps and launches Claude Code via environment variables and CLI arguments; it does not modify, redistribute, or reverse-engineer Claude Code itself.
+> - Multi-backend support (DeepSeek, OpenAI, etc.) is for user convenience only and does not imply official endorsement by those providers. When using third-party backends, please read and comply with their terms of service.
+> - **API Key safety**: Keep your API keys safe. This tool runs locally only and does not upload or leak your credentials. We recommend storing keys in the system credential manager (Windows Credential Manager / macOS Keychain) rather than in plaintext.
+> - This tool is provided "as is", without any express or implied warranty. The author assumes no liability for API usage costs, data loss, or service interruptions arising from its use.
+> - Claude Code updates may break parts of this tool; please watch this repository for updates.
 
-Claude Code 的通用启动器 — 支持多后端切换、环境变量管理、插件更新和独立配置 GUI。
+## Overview
 
-## 特性
+A Rust rewrite of the Claude Code launcher, replacing the previous Python/PowerShell implementation.
+Zero hardcoding: all behavior is controlled by `config/config.toml`. Portable deployment: the program, `config/`, and `logs/` live in the same directory.
 
-- **即开即用** — `claude-custom` 无参数直接启动 Claude Code
-- **多后端** — DeepSeek / Anthropic / OpenAI / 自定义
-- **参数透传** — CC 原生参数（`--debug`, `--resume`, `--output-format` 等）全透传
-- **Daemon 绕过** — 自动处理认证，解决第三方后端 OAuth 问题
-- **配置 GUI** — 仪表盘、环境变量编辑、启动预设、插件/Skills 管理、诊断
-- **API Key 安全** — 退出时自动清理，支持系统凭据管理器存储
+## Features
 
-## 快速开始
+- **Multi-source updates**: CC self-update (`claude install`) / GitHub Releases direct / accelerated channels (geo-detected ordering)
+- **Segmented download**: multi-threaded Range download + progress/speed/ETA + stall detection + SHA-256 verification
+- **Self-healing repair**: crash detection (grace period) + exponential backoff + circuit breaker (prevents infinite reinstalls)
+- **Environment injection**: CLI > config > system > default priority chain + snapshot rollback + template substitution
+- **Authentication**: multi-source API key (CLI/env/file/keyring) + daemon OAuth bypass + settings.json inject-cleanup (self-healing)
+- **Rollback**: version manifest + atomic replacement (restores on failure)
+- **I18N**: Chinese and English, follows system locale
+- **UI**: CLI (clap) + TUI (ratatui, 4 tabs) + GUI (Tauri 2 + React, optional)
 
-### 安装
-
-```bash
-# 克隆仓库
-git clone https://github.com/Minecraft269/CCL-dev.git
-cd CCL-dev
-
-# 安装依赖
-pip install -r requirements.txt
-
-# 可选：加入 PATH 实现全局调用
-# Windows: set PATH=%cd%;%PATH%
-# Linux/macOS: export PATH=$PWD:$PATH
-```
-
-### 基本用法
+## Quick Start
 
 ```bash
-# 直接启动
-claude-custom
+# Build
+cargo build --release
 
-# 预览模式（查看将使用的配置但不启动）
-claude-custom -n
+# Run binary (auto-generates config/config.toml template on first run)
+./target/release/cc-launcher --help
 
-# 跳过启动前检查
-claude-custom -s
+# Launch Claude Code
+./target/release/cc-launcher
 
-# 查看帮助
-claude-custom --help
+# Update / repair / rollback
+./target/release/cc-launcher update
+./target/release/cc-launcher repair
+./target/release/cc-launcher rollback
+
+# Full diagnostics
+./target/release/cc-launcher check
+
+# TUI dashboard
+./target/release/cc-launcher tui
+
+# GUI (requires building src-tauri first)
+./target/release/cc-launcher gui
 ```
 
-### 管理操作
+## Configuration
+
+Config file: `config/config.toml` (auto-generated all-comment template on first run).
+
+### Configuration Reference
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `i18n.lang` | string | `"auto"` | UI language: auto / zh-CN / en-US |
+| `paths.cc_exe` | string/null | null | CC executable path (null = auto-detect) |
+| `paths.config_dir` | string/null | null | CC config directory (settings.json etc.) |
+| `paths.plugins_dir` | string/null | null | Plugins directory |
+| `paths.skills_dir` | string/null | null | Skills directory |
+| `paths.main_dir` | string/null | null | CC main installation directory |
+| `backend.backend` | string | `"deepseek"` | Backend: deepseek / anthropic / openai / custom |
+| `backend.base_url` | string/null | null | API base URL (null = provider default) |
+| `backend.api_key_source` | string | `"env:DEEPSEEK_API_KEY"` | Key source: env:VAR / file:path / keyring |
+| `backend.models.default` | string | `"deepseek-v4-pro[1m]"` | Default model |
+| `backend.models.opus` | string | `"deepseek-v4-pro[1m]"` | Opus-tier model |
+| `backend.models.sonnet` | string | `"deepseek-v4-pro[1m]"` | Sonnet-tier model |
+| `backend.models.haiku` | string | `"deepseek-v4-flash[1m]"` | Haiku-tier model |
+| `backend.models.subagent` | string | `"deepseek-v4-flash[1m]"` | Subagent model |
+| `launch.pre_launch` | string | `"prompt"` | Check strategy: prompt / notify / auto / off |
+| `launch.separate_window` | bool | `false` | Run CC in a separate window |
+| `launch.check_interval_hours` | u32 | `24` | Check interval in notify mode (hours) |
+| `update.strategy` | string | `"auto"` | Update strategy: auto / native-only / github-only / mirror-first |
+| `update.chunk_size` | u64 | `8388608` | Chunk size (bytes, 8MB) |
+| `update.max_threads` | usize | `8` | Concurrent download threads |
+| `update.connect_timeout_secs` | u64 | `10` | Connect timeout (s) |
+| `update.stall_timeout_secs` | u64 | `20` | Stall timeout (s) |
+| `update.total_timeout_secs` | u64 | `600` | Total timeout (s) |
+| `update.retry_count` | u32 | `3` | Retries per chunk |
+| `update.retry_base_delay_ms` | u64 | `1000` | Base retry delay (ms) |
+| `update.download_url_template` | string | GitHub URL | Download URL template |
+| `update.version_check_url` | string | GitHub API | Version check URL |
+| `update.keep_versions` | usize | `3` | Historical versions to keep |
+| `channels[].url` | string | — | Proxy/mirror URL (empty = direct) |
+| `channels[].tags` | []string | — | Geo-detection tags |
+| `channels[].priority` | u32 | — | Priority |
+| `geo.enabled` | bool | `true` | Geo detection toggle |
+| `geo.force_tag` | string | `""` | Force channel tag |
+| `repair.grace_period_secs` | u32 | `5` | Crash grace period (s) |
+| `repair.max_retries` | u32 | `3` | Max repair attempts |
+| `repair.backoff_multiplier` | f64 | `2.0` | Backoff multiplier |
+| `repair.circuit_breaker_threshold` | u32 | `5` | Circuit breaker threshold |
+| `repair.circuit_breaker_reset_secs` | u64 | `300` | Circuit reset time (s) |
+| `logging.level` | string | `"info"` | Log level |
+| `logging.retention_days` | u32 | `30` | Log retention days |
+| `logging.file_enabled` | bool | `true` | Write log files |
+| `logging.console_enabled` | bool | `true` | Console output |
+| `plugins.git_dirs` | []string | `[]` | Git plugin directories |
+| `plugins.check_interval_secs` | u64 | `86400` | Plugin check interval |
+| `profiles.<name>.*` | — | — | Named config presets |
+| `platforms.<os>.asset_name` | string | (platform default) | Release asset filename |
+
+## Development
 
 ```bash
-# 全面检查（版本 + 插件 + Skills）
-claude-custom --check
-
-# 修复二进制（国内镜像）
-claude-custom --fix --mirror
-
-# 升级
-claude-custom -U --mirror
-
-# 清理缓存和会话
-claude-custom --reset
-claude-custom --reset --force    # 跳过确认
-
-# 显示环境变量
-claude-custom --env
-
-# 查看最近日志
-claude-custom --logs
-
-# 查看配置路径
-claude-custom --config
-
-# 打开配置 GUI
-claude-custom --gui
+# Test + style + lint
+cargo test
+cargo fmt --check
+cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-### CC 原生参数透传
+CI (GitHub Actions, YAML): `.github/workflows/` — style / build-test / config-validation / i18n-check.
+
+### GUI (optional)
 
 ```bash
-claude-custom -- --debug api,hooks
-claude-custom -- --model claude-opus-4-8
-claude-custom -- --resume
-claude-custom -- --continue
+# Build frontend + Tauri
+cd src-tauri/frontend && npm install && npm run build
+cd .. && cargo build   # requires Tauri dependencies
 ```
 
-## 配置
+## Privacy
 
-编辑项目目录下的 `user_config.yaml`，或通过 `claude-custom --gui` 修改：
-
-```yaml
-backend: deepsek              # deepseek / anthropic / openai / custom
-mirror: true                   # 使用 npm 镜像源
-skip_check: false              # 启动前自动检查更新
-custom_exe_path: ""            # 自定义 CC 路径（空=自动检测）
-
-env:                           # 环境变量（按需取消注释）
-  # ANTHROPIC_BASE_URL: "https://api.deepseek.com/anthropic"
-  # ANTHROPIC_MODEL: ""
-  # CLAUDE_CODE_EFFORT_LEVEL: ""
-  # ...
-```
-
-### 环境变量优先级
-
-1. 命令行参数（`-m`, `-e`, `-k` 等）
-2. `user_config.yaml` 中 `env:` 配置
-3. 系统环境变量
-4. 代码内置默认值
-
-### API Key
-
-启动器按以下优先级查找 API Key：
-
-1. 命令行 `-k` / `--api-key` 参数
-2. `ANTHROPIC_API_KEY` / `DEEPSEEK_API_KEY` 环境变量
-3. 系统凭据管理器（Windows Credential Manager / macOS Keychain / Linux Secret Service）
-4. `<配置目录>/.api_key` 文件（默认路径可通过环境变量 `CLAUDE_CONFIG_DIR` 配置）
-
-## 目录结构
-
-```
-├── claude_custom/            # Python 包
-│   ├── __main__.py            # CLI 入口
-│   ├── config.py              # 路径解析 & 配置读写
-│   ├── launcher.py            # CC 启动 & 预检
-│   ├── auth_manager.py        # Daemon 绕过
-│   ├── updater.py             # CC & 插件更新
-│   ├── diagnostics.py         # 检查/修复/清理/日志
-│   ├── plugin_manager.py      # 插件导入导出
-│   ├── skill_manager.py       # Skills 完整性扫描
-│   ├── env_manager.py         # 环境变量管理
-│   ├── credential_manager.py  # 凭据安全存储
-│   ├── settings_manager.py    # settings.json 安全读写
-│   ├── network.py             # HTTP 请求（重试 + 镜像）
-│   ├── dependency_checker.py  # 前置依赖检测
-│   └── gui/                   # 配置 GUI (PySide6)
-│       ├── main_window.py     # 主窗口
-│       ├── dashboard_tab.py   # 仪表盘
-│       ├── launch_tab.py      # 启动预设
-│       ├── env_tab.py         # 环境变量编辑器
-│       ├── plugins_tab.py     # 插件管理
-│       ├── skills_tab.py      # Skills 管理
-│       ├── diagnostics_tab.py # 诊断工具
-│       └── widgets.py         # 公共组件
-├── user_config.yaml           # 用户配置文件
-├── claude-custom.cmd          # Windows 批处理入口
-├── claude-config.pyw          # GUI 快捷入口
-└── requirements.txt
-```
-
-## 依赖
-
-| 包 | 必需 | 说明 |
-|----|------|------|
-| Python 3.10+ | ✅ | 运行环境 |
-| PyYAML | ✅ | 配置文件读写 |
-| PySide6 | 可选 | GUI 界面 |
-| keyring | 可选 | 系统凭据安全存储 |
-
-## 许可证
-
-[MIT](LICENSE)
+`config/`, `logs/`, `target/`, `node_modules/` and other local/build artifacts are excluded from version control (see `.gitignore`).

@@ -1,0 +1,58 @@
+# 编译 + 测试 + 构建产物验证 + 上传产物 (3 平台)
+name: Build, Test & Verify Artifacts
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'i18n/**'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'i18n/**'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  build-and-test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo build --release
+        run: cargo build --release
+      - name: cargo test --release
+        run: cargo test --release
+      - name: Verify build artifact
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            BIN="target/release/cc-launcher.exe"
+          else
+            BIN="target/release/cc-launcher"
+          fi
+          test -f "$BIN" || { echo "FAIL: $BIN not found"; exit 1; }
+          echo "OK: $BIN"
+          "$BIN" --help > /dev/null || { echo "FAIL: --help"; exit 1; }
+          "$BIN" --version > /dev/null || { echo "FAIL: --version"; exit 1; }
+          "$BIN" --dry-run 2>&1 | head -5
+          "$BIN" check --help > /dev/null || { echo "FAIL: check --help"; exit 1; }
+          echo "=== ALL CHECKS PASSED ==="
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cc-launcher-${{ matrix.os }}
+          path: target/release/cc-launcher${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+          if-no-files-found: error
