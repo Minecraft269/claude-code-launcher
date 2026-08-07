@@ -24,4 +24,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: cargo test i18n
-        run: cargo test i18n::
+        run: cargo test i18n
