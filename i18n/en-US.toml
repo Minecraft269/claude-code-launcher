@@ -1,0 +1,139 @@
+# English translation
+# All keys MUST be identical to zh-CN.toml (verified by CI)
+
+[app]
+name = "CC Launcher"
+version = "Version"
+help = "Help"
+about = "Config-driven launcher for Claude Code: multi-source updates, self-healing repair, env injection, I18N"
+
+[general]
+ok = "OK"
+fail = "FAIL"
+warn = "WARN"
+error = "ERROR"
+cancelled = "Cancelled"
+yes = "Yes"
+no = "No"
+confirm = "Confirm"
+skip = "Skip"
+unknown = "Unknown"
+none = "None"
+checking = "Checking..."
+
+[launch]
+starting = "Starting Claude Code..."
+ready = "Launch ready"
+api_key_missing = "No API key found; CC may fail authentication. Configure api_key_source or pass -k."
+binary_not_found = "Claude Code executable not found. Run `cc-launcher repair` to fix."
+binary_damaged = "Claude Code binary is unhealthy (corrupted or too small). Run `cc-launcher repair`."
+update_prompt = "Update available {current} -> {latest}. Upgrade now? [Y/n]"
+repair_prompt = "Binary issue detected. Repair now? [Y/n]"
+skip_check_used = "Pre-launch checks skipped"
+dry_run_banner = "========== Preview mode (dry-run) =========="
+dry_run_cc_args = "CC passthrough args: {args}"
+dry_run_model = "Model: {model}"
+dry_run_workdir = "Working directory: {dir}"
+dry_run_env_count = "Injected env vars: {count}"
+dry_run_exe = "Executable: {exe}"
+dry_run_backend = "Backend: {backend}"
+
+[update]
+checking = "Checking for updates..."
+latest = "Already up to date: v{version}"
+update_available = "New version available: {current} -> {latest}"
+downloading = "Downloading {version}..."
+downloading_chunk = "Chunk {done}/{total} downloaded"
+progress_line = "Progress: {percent}% | {speed}/s | avg {avg}/s | ETA {eta}"
+channel_trying = "Trying channel {index}/{count}: {url}"
+channel_failed = "Channel {url} unavailable: {reason}"
+all_channels_failed = "All download channels failed"
+manual_hint = "Auto-download failed. Download manually and run: cc-launcher update --file <zip path>"
+hash_verify_failed = "Hash mismatch: expected {expected}, got {actual}"
+hash_ok = "Hash verified"
+size_mismatch = "Size mismatch: expected {expected}, got {actual}"
+install_success = "Install success: v{version}"
+install_failed = "Install failed: {reason}"
+restore_from_backup = "Restored previous version from backup"
+version_pinned = "Pinned version: {version}"
+source_native = "Source: CC self-update"
+source_github = "Source: GitHub Releases"
+source_mirror = "Source: accelerated channel"
+
+[repair]
+crash_detected = "CC crashed (exit code {code}, ran {elapsed}s)"
+repairing = "Auto-repairing..."
+repair_success = "Repair succeeded"
+repair_failed = "Repair failed: {reason}"
+circuit_opened = "Circuit breaker OPEN after {count} consecutive failures. Run `cc-launcher repair` manually."
+circuit_reset = "Circuit breaker auto-reset"
+backoff_waiting = "Backoff: retrying in {delay}s"
+max_retries_exceeded = "Max retries ({max}) exceeded, giving up auto-repair"
+relaunching = "Repair complete, relaunching CC..."
+
+[check]
+title = "========== Full Diagnostic Check =========="
+version_ok = "Version OK: v{version}"
+version_mismatch = "Upgrade available: {current} -> {latest}"
+binary_health_ok = "Binary healthy"
+binary_health_fail = "Binary unhealthy"
+plugin_updates = "Plugin updates: {count} available"
+plugin_up_to_date = "Plugins up to date"
+skills_ok = "Skills complete: {count} dirs, {with_skill} with SKILL.md"
+skills_warn = "Skills warning: {count} dirs missing SKILL.md"
+config_valid = "Config validation passed"
+config_invalid = "Config validation failed: {error}"
+summary = "========== Diagnostic Summary =========="
+
+[reset]
+title = "========== Cache Cleanup =========="
+found_items = "Found {count} items to clean"
+confirm_prompt = "Confirm cleaning above items? [y/N]"
+cleaned = "Cleaned {ok} items, {fail} failed"
+nothing_to_clean = "Nothing to clean"
+
+[env]
+title = "========== Environment Variables =========="
+masked = "***"
+source_cli = "CLI"
+source_config = "config"
+source_system = "system"
+source_default = "default"
+unset = "(unset)"
+
+[logs]
+title = "========== Logs =========="
+none_found = "No log files found"
+showing_tail = "Showing last {lines} lines of {file}:"
+
+[config_path]
+title = "========== Paths Overview =========="
+status_ok = "OK"
+status_missing = "MISSING"
+
+[rollback]
+rollbacking = "Rolling back to previous version: {version}"
+no_previous = "No previous version to roll back to"
+version_installed = "Installed version {version}"
+rollback_failed = "Rollback failed: {reason}"
+restored_previous = "Rollback failed; restored original version"
+version_not_found = "Version not found: {version}"
+
+[gui]
+title = "CC Launcher"
+dashboard = "Dashboard"
+launch_tab = "Launch"
+env_tab = "Environment"
+plugins_tab = "Plugins"
+skills_tab = "Skills"
+diagnostics_tab = "Diagnostics"
+settings_tab = "Settings"
+refresh = "Refresh"
+quit = "Quit"
+
+[tui]
+tab_overview = "Overview"
+tab_download = "Download/Update"
+tab_diagnostics = "Diagnostics"
+tab_logs = "Logs"
+quit_hint = "q/Esc quit | Tab switch | r refresh"

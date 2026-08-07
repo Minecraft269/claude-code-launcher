@@ -1,0 +1,139 @@
+# 简体中文翻译
+# 所有 key 必须与 en-US.toml 完全一致 (CI 验证)
+
+[app]
+name = "CC Launcher"
+version = "版本"
+help = "帮助"
+about = "Claude Code 配置驱动启动器: 多源更新、自愈修复、环境注入、国际化"
+
+[general]
+ok = "正常"
+fail = "失败"
+warn = "警告"
+error = "错误"
+cancelled = "已取消"
+yes = "是"
+no = "否"
+confirm = "确认"
+skip = "跳过"
+unknown = "未知"
+none = "无"
+checking = "检查中..."
+
+[launch]
+starting = "正在启动 Claude Code..."
+ready = "启动完成"
+api_key_missing = "未找到 API Key, CC 可能无法通过认证。请配置 api_key_source 或使用 -k 指定。"
+binary_not_found = "未找到 Claude Code 可执行文件。请运行 cc-launcher repair 修复。"
+binary_damaged = "Claude Code 二进制文件异常 (损坏或过小)。建议运行 cc-launcher repair。"
+update_prompt = "发现新版本 {current} -> {latest}, 是否现在升级? [Y/n]"
+repair_prompt = "检测到二进制异常, 是否现在修复? [Y/n]"
+skip_check_used = "已跳过启动前检查"
+dry_run_banner = "========== 预览模式 (dry-run) =========="
+dry_run_cc_args = "CC 透传参数: {args}"
+dry_run_model = "模型: {model}"
+dry_run_workdir = "工作目录: {dir}"
+dry_run_env_count = "注入环境变量: {count} 个"
+dry_run_exe = "可执行文件: {exe}"
+dry_run_backend = "后端: {backend}"
+
+[update]
+checking = "正在检查更新..."
+latest = "已是最新版本 {version}"
+update_available = "发现新版本 {current} -> {latest}"
+downloading = "正在下载 {version}..."
+downloading_chunk = "分块 {done}/{total} 已下载"
+progress_line = "进度: {percent}% | {speed}/s | 平均 {avg}/s | 剩余 {eta}"
+channel_trying = "尝试通道 {index}/{count}: {url}"
+channel_failed = "通道 {url} 不可用: {reason}"
+all_channels_failed = "所有下载通道均失败"
+manual_hint = "自动下载失败, 请手动下载后使用: cc-launcher update --file <zip路径>"
+hash_verify_failed = "哈希校验失败: 期望 {expected}, 实际 {actual}"
+hash_ok = "哈希校验通过"
+size_mismatch = "文件大小不符: 期望 {expected}, 实际 {actual}"
+install_success = "安装成功: v{version}"
+install_failed = "安装失败: {reason}"
+restore_from_backup = "已从备份恢复原版本"
+version_pinned = "指定版本: {version}"
+source_native = "更新源: CC 自更新"
+source_github = "更新源: GitHub Releases"
+source_mirror = "更新源: 加速通道"
+
+[repair]
+crash_detected = "检测到 CC 异常退出 (退出码 {code}, 运行 {elapsed} 秒)"
+repairing = "正在自动修复..."
+repair_success = "修复成功"
+repair_failed = "修复失败: {reason}"
+circuit_opened = "熔断器已打开: 连续 {count} 次失败, 需手动运行 cc-launcher repair"
+circuit_reset = "熔断器已自动重置"
+backoff_waiting = "退避等待 {delay} 秒后重试"
+max_retries_exceeded = "超过最大重试次数 {max}, 放弃自动修复"
+relaunching = "修复完成, 重新启动 CC..."
+
+[check]
+title = "========== 全面诊断检查 =========="
+version_ok = "版本正常: v{version}"
+version_mismatch = "版本可升级: {current} -> {latest}"
+binary_health_ok = "二进制状态正常"
+binary_health_fail = "二进制状态异常"
+plugin_updates = "插件更新: {count} 个可用"
+plugin_up_to_date = "插件已是最新"
+skills_ok = "Skills 完整: {count} 个, 含 SKILL.md {with_skill} 个"
+skills_warn = "Skills 警告: {count} 个目录缺少 SKILL.md"
+config_valid = "配置校验通过"
+config_invalid = "配置校验失败: {error}"
+summary = "========== 诊断总结 =========="
+
+[reset]
+title = "========== 清理缓存 =========="
+found_items = "发现 {count} 项可清理"
+confirm_prompt = "确认清理以上项目? [y/N]"
+cleaned = "已清理 {ok} 项, 失败 {fail} 项"
+nothing_to_clean = "没有需要清理的内容"
+
+[env]
+title = "========== 环境变量 =========="
+masked = "***"
+source_cli = "CLI"
+source_config = "config"
+source_system = "system"
+source_default = "default"
+unset = "(未设置)"
+
+[logs]
+title = "========== 日志 =========="
+none_found = "未找到日志文件"
+showing_tail = "显示 {file} 末尾 {lines} 行:"
+
+[config_path]
+title = "========== 路径一览 =========="
+status_ok = "正常"
+status_missing = "缺失"
+
+[rollback]
+rollbacking = "正在回退到上一版本: {version}"
+no_previous = "没有可回退的版本"
+version_installed = "已安装版本 {version}"
+rollback_failed = "回滚失败: {reason}"
+restored_previous = "回滚失败, 已恢复原版本"
+version_not_found = "指定版本不存在: {version}"
+
+[gui]
+title = "CC Launcher"
+dashboard = "概览"
+launch_tab = "启动"
+env_tab = "环境变量"
+plugins_tab = "插件"
+skills_tab = "Skills"
+diagnostics_tab = "诊断"
+settings_tab = "设置"
+refresh = "刷新"
+quit = "退出"
+
+[tui]
+tab_overview = "概览"
+tab_download = "下载/更新"
+tab_diagnostics = "诊断"
+tab_logs = "日志"
+quit_hint = "q/Esc 退出 | Tab 切换 | r 刷新"

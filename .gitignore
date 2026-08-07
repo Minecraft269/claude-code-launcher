@@ -1,17 +1,38 @@
-# Python
+# ======================================================================
+# CCL-dev .gitignore
+# 用户数据目录不上传: config/ 与 logs/ 为本地生成，不进版本库
+# ======================================================================
+
+# Rust
+target/
+*.rs.bk
+
+# Config & Logs (user data, not tracked) — 仅根目录, 不影响 src/config/
+/config/
+/logs/
+
+# Tauri (GUI 构建产物)
+src-tauri/target/
+*.dmg
+*.msi
+*.AppImage
+
+# Node (GUI 前端)
+node_modules/
+src/gui/frontend/dist/
+
+# Python (遗留参考，若清理则删除以下)
 __pycache__/
 *.py[cod]
 *.egg-info/
 dist/
 build/
-
-# Virtual env
 venv/
 .venv/
 
 # IDE
-.vscode/
 .idea/
+.vscode/
 *.swp
 *.swo
 

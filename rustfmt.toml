@@ -1,0 +1,6 @@
+# Rust 代码风格配置 (与 CI 中 cargo fmt --check 一致)
+max_width = 100
+tab_spaces = 4
+edition = "2024"
+newline_style = "Auto"
+use_small_heuristics = "Max"
