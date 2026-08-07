@@ -13,13 +13,15 @@ target/
 
 # Tauri (GUI 构建产物)
 src-tauri/target/
+src-tauri/gen/
 *.dmg
 *.msi
 *.AppImage
 
 # Node (GUI 前端)
 node_modules/
-src/gui/frontend/dist/
+src-tauri/frontend/dist/
+src-tauri/frontend/node_modules/
 
 # Python (遗留参考，若清理则删除以下)
 __pycache__/

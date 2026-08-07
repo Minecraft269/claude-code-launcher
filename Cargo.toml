@@ -1,3 +1,8 @@
+[workspace]
+members = ["."]
+# GUI 为独立 crate, 单独构建 (避免 Tauri 巨型依赖拖慢主库 CI)
+exclude = ["src-tauri"]
+
 [package]
 name = "cc-launcher"
 version = "0.1.0"
@@ -17,6 +22,7 @@ path = "src/lib.rs"
 [dependencies]
 # ---- CLI ----
 clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
 
 # ---- Config & Serialization ----
 serde = { version = "1", features = ["derive"] }
@@ -60,6 +66,10 @@ which = "6"
 
 # ---- Signal handling (Ctrl+C cleanup) ----
 ctrlc = "3"
+
+# ---- TUI ----
+ratatui = "0.29"
+crossterm = "0.28"
 
 # ---- Windows process creation flags ----
 [target.'cfg(windows)'.dependencies]

@@ -13,8 +13,21 @@ pub fn exe_dir() -> PathBuf {
         .unwrap_or_else(|| env::current_dir().unwrap_or_else(|_| PathBuf::from(".")))
 }
 
-/// 程序根目录: 默认为 exe_dir 的父目录 (便于 `dist/` 打包布局)。
+/// 程序根目录。
+///
+/// 向上查找第一个包含 `Cargo.toml` (开发) 或 `config/` (部署) 的目录,
+/// 使 `config/`、`logs/` 在开发时落在项目根, 部署时落在应用目录。
 pub fn app_root() -> PathBuf {
+    let mut dir = exe_dir();
+    for _ in 0..5 {
+        if dir.join("Cargo.toml").exists() || dir.join("config").exists() {
+            return dir;
+        }
+        match dir.parent() {
+            Some(parent) => dir = parent.to_path_buf(),
+            None => break,
+        }
+    }
     exe_dir().parent().map(Path::to_path_buf).unwrap_or_else(exe_dir)
 }
 

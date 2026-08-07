@@ -12,6 +12,7 @@ pub mod logging;
 pub mod platform;
 pub mod repair;
 pub mod rollback;
+pub mod tui;
 pub mod update;
 pub mod util;
 
