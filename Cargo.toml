@@ -1,0 +1,86 @@
+[workspace]
+members = ["."]
+# GUI 为独立 crate, 单独构建 (避免 Tauri 巨型依赖拖慢主库 CI)
+exclude = ["src-tauri"]
+
+[package]
+name = "cc-launcher"
+version = "0.1.0"
+edition = "2024"
+description = "Configuration-driven CLI+TUI+GUI launcher for Claude Code with auto-update, repair, environment injection, and I18N"
+license = "MIT"
+authors = ["Minecraft269"]
+
+[[bin]]
+name = "cc-launcher"
+path = "src/main.rs"
+
+[lib]
+name = "cc_launcher"
+path = "src/lib.rs"
+
+[dependencies]
+# ---- CLI ----
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+
+# ---- Config & Serialization ----
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# ---- Error Handling ----
+anyhow = "1"
+thiserror = "1"
+
+# ---- Logging ----
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "time"] }
+
+# ---- Time ----
+chrono = { version = "0.4", features = ["serde"] }
+
+# ---- Template & Glob ----
+regex = "1"
+glob = "0.3"
+
+# ---- Platform dirs (as path fallback) ----
+directories = "5"
+
+# ---- Async Runtime ----
+tokio = { version = "1", features = ["full"] }
+
+# ---- HTTP Client ----
+reqwest = { version = "0.12", features = ["stream", "json", "rustls-tls"], default-features = false }
+
+# ---- Hashing & Archive ----
+sha2 = "0.10"
+hex = "0.4"
+zip = "1"
+
+# ---- Credentials (keyring fallback) ----
+keyring = { version = "3", features = ["windows-native"] }
+
+# ---- Command resolution ----
+which = "6"
+
+# ---- Signal handling (Ctrl+C cleanup) ----
+ctrlc = "3"
+
+# ---- TUI ----
+ratatui = "0.29"
+crossterm = "0.28"
+
+# ---- Windows process creation flags ----
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_System_Threading"] }
+
+[dev-dependencies]
+tempfile = "3"
+serial_test = "3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
