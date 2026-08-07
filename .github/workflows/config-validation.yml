@@ -1,0 +1,28 @@
+# 配置 schema 校验
+name: Config Schema Validation
+
+on:
+  push:
+    paths:
+      - 'src/config/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+  pull_request:
+    paths:
+      - 'src/config/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+
+env:
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  config-tests:
+    name: Config Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test config
+        run: cargo test config::

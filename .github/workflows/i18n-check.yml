@@ -1,0 +1,27 @@
+# I18N 完整性: 语言文件 key 一致性
+name: I18N Completeness
+
+on:
+  push:
+    paths:
+      - 'i18n/**'
+      - 'src/i18n/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+  pull_request:
+    paths:
+      - 'i18n/**'
+      - 'src/i18n/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+
+jobs:
+  i18n-tests:
+    name: I18N Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: cargo test i18n
+        run: cargo test i18n::
