@@ -2,7 +2,7 @@
 
 use super::preflight::{PreflightStatus, resolve_exe};
 use super::subprocess::{SpawnConfig, spawn_cc};
-use crate::auth::{ApiKeyInjector, compute_daemon_bypass, resolve_api_key};
+use crate::auth::{EnvInjector, compute_daemon_bypass, resolve_api_key};
 use crate::cli::{Cli, LaunchArgs};
 use crate::config::AppConfig;
 use crate::env::EnvManager;
@@ -18,15 +18,26 @@ pub struct LaunchOutcome {
     pub api_key_missing: bool,
 }
 
-/// 计算完整子进程环境 (配置注入 + daemon 绕过)。
-pub fn build_env(config: &AppConfig, cli: &LaunchArgs) -> HashMap<String, String> {
+/// 计算需要注入 CC 的变量集 (模型 + config.env + daemon 绕过)。
+///
+/// 这些变量既要进子进程环境变量, 也要写入 settings.json (CC daemon 读取),
+/// 因为 daemon 不继承启动器进程的环境变量。
+pub fn compute_inject_vars(config: &AppConfig, cli: &LaunchArgs) -> HashMap<String, String> {
     let env_manager = EnvManager::from_config(config, cli);
-    let mut env = env_manager.for_subprocess();
-
+    let mut vars = env_manager.vars().clone();
     if let Some(key) = resolve_api_key(config, cli.api_key.as_deref(), None) {
         for (k, v) in compute_daemon_bypass(&key, config) {
-            env.insert(k, v);
+            vars.insert(k, v);
         }
+    }
+    vars
+}
+
+/// 计算完整子进程环境 (继承当前进程 + 注入集)。
+pub fn build_env(config: &AppConfig, cli: &LaunchArgs) -> HashMap<String, String> {
+    let mut env: HashMap<String, String> = std::env::vars().collect();
+    for (k, v) in compute_inject_vars(config, cli) {
+        env.insert(k, v);
     }
     env
 }
@@ -78,12 +89,11 @@ pub fn launch_cc(
     // 2. 计算环境
     let env = build_env(config, &cli.launch);
 
-    // 3. API Key 注入 settings.json (daemon 读取)
+    // 3. 注入关键 env 到 settings.json (模型 + API Key + base_url; daemon 读取)。
+    //    运行时注入, CC 退出后清理 (与 Token 行为一致)。
     let config_dir = crate::config::resolve_config_dir(config);
-    let mut injector = ApiKeyInjector::new(&config_dir);
-    if let Some(key) = resolve_api_key(config, cli.launch.api_key.as_deref(), Some(&config_dir)) {
-        injector.start(&key.value)?;
-    }
+    let mut injector = EnvInjector::new(&config_dir);
+    injector.start(&compute_inject_vars(config, &cli.launch))?;
 
     // 4. 启动 + 等待
     let outcome = execute_once(config, cli, &env);

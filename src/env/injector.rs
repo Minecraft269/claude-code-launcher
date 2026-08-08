@@ -37,10 +37,22 @@ impl EnvManager {
             sources.insert(k, EnvSource::Config);
         }
 
-        // 2. 后端相关默认 (仅当未被配置覆盖时)
-        let model = cli.model.clone().unwrap_or_else(|| config.backend.models.default.clone());
-        vars.insert("ANTHROPIC_MODEL".to_string(), model.clone());
-        sources.insert("ANTHROPIC_MODEL".to_string(), EnvSource::Default);
+        // 2. 后端模型 (全部从 config.backend.models 读取, 可配置; 仅固定环境变量名映射)
+        //     config.env 中用户显式设置的变量优先, 不被默认覆盖
+        let models = &config.backend.models;
+        let model_tiers: [(&str, &String); 5] = [
+            ("ANTHROPIC_MODEL", &models.default),
+            ("ANTHROPIC_DEFAULT_OPUS_MODEL", &models.opus),
+            ("ANTHROPIC_DEFAULT_SONNET_MODEL", &models.sonnet),
+            ("ANTHROPIC_DEFAULT_HAIKU_MODEL", &models.haiku),
+            ("CLAUDE_CODE_SUBAGENT_MODEL", &models.subagent),
+        ];
+        for (env_key, config_value) in model_tiers {
+            if !config_value.is_empty() && !vars.contains_key(env_key) {
+                vars.insert(env_key.to_string(), config_value.clone());
+                sources.insert(env_key.to_string(), EnvSource::Default);
+            }
+        }
 
         // 3. CLI 覆盖 (最高优先级)
         if let Some(m) = &cli.model {
