@@ -57,10 +57,15 @@ pub fn execute_once(
         args: vec![],
         env: env.clone(),
         work_dir: cli.launch.dir.clone(),
-        separate_window: cli.launch.separate_window,
+        separate_window: cli.launch.separate_window || config.launch.separate_window,
         passthru: cli.passthru.clone(),
     };
 
+    tracing::debug!(
+        "启动子进程 | spawn CC: exe={}, separate={}",
+        spawn.exe.display(),
+        spawn.separate_window
+    );
     let start = Instant::now();
     let mut child = spawn_cc(config, &spawn)?;
     let status = child.wait().map_err(|e| anyhow::anyhow!("等待 CC 退出失败: {e}"))?;
