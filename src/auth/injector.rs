@@ -1,17 +1,20 @@
-//! settings.json 注入-清理: 启动前写入 API Key, 退出时恢复原状。
+//! settings.json 环境变量注入-清理: 启动前写入关键 env (API Key、模型、后端 URL),
+//! 退出时恢复原状。
+//!
+//! CC daemon 不继承启动器进程的环境变量, 但会读取 `settings.json` 的 `env` 块。
+//! 因此关键变量 (ANTHROPIC_MODEL / API Key / ANTHROPIC_BASE_URL 等) 需要写入
+//! settings.json 才能在 CC 中生效。
 //!
 //! 特性:
-//! - 启动前自检: 若存在上次残留的注入 Key, 先擦除再注入。
+//! - 启动前自检: 若存在上次残留的注入键, 先擦除再注入。
 //! - 备份原文件内容, 退出时精确恢复 (无论正常退出还是 panic)。
 //! - 安装 SIGTERM/Ctrl+C 处理器, 保证异常终止也清理。
 
 use anyhow::{Context, Result};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-
-/// 注入到 settings.json 的 Key (避免与用户自定义 Key 冲突)。
-const INJECTED_KEY: &str = "ANTHROPIC_AUTH_TOKEN";
 
 /// 全局注入状态 (供信号处理器读取)。
 struct InjectorState {
@@ -23,33 +26,38 @@ struct InjectorState {
 /// 进程级单例注入状态。
 static STATE: Mutex<Option<Arc<InjectorState>>> = Mutex::new(None);
 
-/// settings.json 注入-清理上下文管理器。
-pub struct ApiKeyInjector {
+/// settings.json 环境注入-清理上下文管理器。
+pub struct EnvInjector {
     settings_path: PathBuf,
     original_content: Option<String>,
     started: bool,
+    /// 本次注入的键集合 (用于清理残留)。
+    injected_keys: Vec<String>,
 }
 
-impl ApiKeyInjector {
+impl EnvInjector {
     /// 基于配置目录创建注入器。
     pub fn new(config_dir: &Path) -> Self {
         Self {
             settings_path: config_dir.join("settings.json"),
             original_content: None,
             started: false,
+            injected_keys: Vec::new(),
         }
     }
 
-    /// 进入注入: 自检残留 → 备份 → 写入 → 注册信号处理器。
-    pub fn start(&mut self, api_key: &str) -> Result<()> {
-        // 1. 自检: 清理上次残留的注入 Key
+    /// 进入注入: 记录键 → 自检残留 → 备份 → 写入 → 注册信号处理器。
+    pub fn start(&mut self, env: &HashMap<String, String>) -> Result<()> {
+        self.injected_keys = env.keys().cloned().collect();
+
+        // 1. 自检: 清理上次残留的注入键
         self.cleanup_stale()?;
 
         // 2. 备份原始内容
         let content = std::fs::read_to_string(&self.settings_path).context("read settings.json")?;
         self.original_content = Some(content.clone());
 
-        // 3. 注入 Key
+        // 3. 注入所有键
         let mut settings: serde_json::Value =
             serde_json::from_str(&content).unwrap_or(serde_json::json!({}));
         if !settings.is_object() {
@@ -58,7 +66,11 @@ impl ApiKeyInjector {
         if settings.get("env").map(|e| !e.is_object()).unwrap_or(true) {
             settings["env"] = serde_json::json!({});
         }
-        settings["env"][INJECTED_KEY] = serde_json::Value::String(api_key.to_string());
+        if let Some(env_obj) = settings["env"].as_object_mut() {
+            for (k, v) in env {
+                env_obj.insert(k.clone(), serde_json::Value::String(v.clone()));
+            }
+        }
         let new_content =
             serde_json::to_string_pretty(&settings).context("serialize settings.json")?;
         crate::util::fs::atomic_write_str(&self.settings_path, &new_content)
@@ -70,9 +82,9 @@ impl ApiKeyInjector {
         Ok(())
     }
 
-    /// 清理上次运行可能残留的注入 Key。
+    /// 清理上次运行可能残留的注入键。
     fn cleanup_stale(&self) -> Result<()> {
-        if !self.settings_path.exists() {
+        if !self.settings_path.exists() || self.injected_keys.is_empty() {
             return Ok(());
         }
         let content = std::fs::read_to_string(&self.settings_path)
@@ -81,10 +93,17 @@ impl ApiKeyInjector {
             Ok(v) => v,
             Err(_) => return Ok(()), // 非 JSON, 跳过
         };
+        let mut changed = false;
         if let Some(env) = settings.get_mut("env")
-            && env.as_object().map(|o| o.contains_key(INJECTED_KEY)).unwrap_or(false)
+            && let Some(obj) = env.as_object_mut()
         {
-            env.as_object_mut().map(|o| o.remove(INJECTED_KEY));
+            for key in &self.injected_keys {
+                if obj.remove(key).is_some() {
+                    changed = true;
+                }
+            }
+        }
+        if changed {
             let new_content = serde_json::to_string_pretty(&settings)
                 .context("serialize settings after stale cleanup")?;
             crate::util::fs::atomic_write_str(&self.settings_path, &new_content)
@@ -161,6 +180,17 @@ pub fn global_restore() {
 mod tests {
     use super::*;
 
+    fn sample_env() -> HashMap<String, String> {
+        let mut m = HashMap::new();
+        m.insert("ANTHROPIC_AUTH_TOKEN".to_string(), "sk-test".to_string());
+        m.insert("ANTHROPIC_MODEL".to_string(), "deepseek-v4-pro[1m]".to_string());
+        m.insert(
+            "ANTHROPIC_BASE_URL".to_string(),
+            "https://api.deepseek.com/anthropic".to_string(),
+        );
+        m
+    }
+
     #[test]
     fn inject_and_restore() {
         let dir = tempfile::tempdir().unwrap();
@@ -168,12 +198,13 @@ mod tests {
         let original = r#"{"env":{"MY_VAR":"x"},"theme":"dark"}"#;
         std::fs::write(&settings, original).unwrap();
 
-        let mut inj = ApiKeyInjector::new(dir.path());
-        inj.start("sk-test").unwrap();
+        let mut inj = EnvInjector::new(dir.path());
+        inj.start(&sample_env()).unwrap();
 
         let after = std::fs::read_to_string(&settings).unwrap();
         assert!(after.contains("sk-test"));
-        assert!(after.contains(INJECTED_KEY));
+        assert!(after.contains("deepseek-v4-pro[1m]"));
+        assert!(after.contains("ANTHROPIC_MODEL"));
 
         inj.stop();
         let restored = std::fs::read_to_string(&settings).unwrap();
@@ -184,17 +215,32 @@ mod tests {
     }
 
     #[test]
-    fn stale_key_cleaned_on_start() {
+    fn stale_keys_cleaned_on_start() {
         let dir = tempfile::tempdir().unwrap();
         let settings = dir.path().join("settings.json");
-        let stale = format!(r#"{{"env":{{"{}":"stale-token"}}}}"#, INJECTED_KEY);
-        std::fs::write(&settings, &stale).unwrap();
+        // 模拟上次残留 (ANTHROPIC_MODEL + token), 用户自己的 MY_VAR 保留
+        let stale =
+            r#"{"env":{"ANTHROPIC_MODEL":"old","ANTHROPIC_AUTH_TOKEN":"stale","MY_VAR":"keep"}}"#;
+        std::fs::write(&settings, stale).unwrap();
 
-        let mut inj = ApiKeyInjector::new(dir.path());
-        inj.start("new-token").unwrap();
+        let mut inj = EnvInjector::new(dir.path());
+        inj.start(&sample_env()).unwrap();
         let after = std::fs::read_to_string(&settings).unwrap();
-        assert!(after.contains("new-token"));
-        assert!(!after.contains("stale-token"));
+        assert!(after.contains("deepseek-v4-pro[1m]"));
+        assert!(!after.contains("stale"));
+        assert!(after.contains("\"keep\""));
+        inj.stop();
+    }
+
+    #[test]
+    fn empty_env_starts_noop() {
+        let dir = tempfile::tempdir().unwrap();
+        let settings = dir.path().join("settings.json");
+        std::fs::write(&settings, r#"{"theme":"dark"}"#).unwrap();
+        let mut inj = EnvInjector::new(dir.path());
+        inj.start(&HashMap::new()).unwrap();
+        let after = std::fs::read_to_string(&settings).unwrap();
+        assert!(after.contains("theme"));
         inj.stop();
     }
 }

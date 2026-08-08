@@ -5,5 +5,5 @@ pub mod injector;
 pub mod key_manager;
 
 pub use daemon_bypass::{backend_base_url, compute_daemon_bypass, setup_daemon_bypass};
-pub use injector::{ApiKeyInjector, global_restore};
+pub use injector::{EnvInjector, global_restore};
 pub use key_manager::{ResolvedKey, resolve_api_key, store_api_key};
