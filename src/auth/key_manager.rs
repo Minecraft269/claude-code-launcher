@@ -107,6 +107,8 @@ fn keyring_lookup() -> Option<ResolvedKey> {
 }
 
 /// 存储 API Key 到 keyring (失败时回退 .api_key 文件)。
+///
+/// 写入 .api_key 文件时设置 owner-only 权限 (Unix: 0o600), 防止同机其他用户读取凭据。
 pub fn store_api_key(config: &AppConfig, key: &str) -> Result<(), String> {
     if let Ok(entry) = keyring::Entry::new("cc-launcher", "anthropic-api-key")
         && entry.set_password(key).is_ok()
@@ -115,10 +117,29 @@ pub fn store_api_key(config: &AppConfig, key: &str) -> Result<(), String> {
     }
     let dir = paths::config_dir();
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // 配置目录 owner-only (Unix)
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700));
+    }
     let f = dir.join(".api_key");
-    std::fs::write(&f, key).map_err(|e| e.to_string())?;
+    write_api_key_file(&f, key)?;
     let _ = config;
     Ok(())
+}
+
+/// 以 owner-only 权限写 .api_key 文件 (Unix: 0o600)。
+fn write_api_key_file(path: &std::path::Path, key: &str) -> Result<(), String> {
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    use std::io::Write;
+    opts.open(path).map_err(|e| e.to_string())?.write_all(key.as_bytes()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
