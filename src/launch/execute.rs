@@ -25,6 +25,9 @@ pub struct LaunchOutcome {
 pub fn compute_inject_vars(config: &AppConfig, cli: &LaunchArgs) -> HashMap<String, String> {
     let env_manager = EnvManager::from_config(config, cli);
     let mut vars = env_manager.vars().clone();
+    // CC daemon 需要 CLAUDE_CONFIG_DIR 指向用户配置目录, 否则用默认 ~/.claude (全新模式)
+    let config_dir = crate::config::resolve_config_dir(config);
+    vars.insert("CLAUDE_CONFIG_DIR".to_string(), config_dir.to_string_lossy().to_string());
     if let Some(key) = resolve_api_key(config, cli.api_key.as_deref(), None) {
         for (k, v) in compute_daemon_bypass(&key, config) {
             vars.insert(k, v);
@@ -115,5 +118,6 @@ mod tests {
         let cli = LaunchArgs::default();
         let env = build_env(&cfg, &cli);
         assert!(env.contains_key("ANTHROPIC_MODEL"));
+        assert!(env.contains_key("CLAUDE_CONFIG_DIR"));
     }
 }
