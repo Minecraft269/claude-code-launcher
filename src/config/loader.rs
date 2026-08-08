@@ -219,6 +219,22 @@ mod tests {
     }
 
     #[test]
+    fn logging_and_launch_fields_parsed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = write_cfg(
+            dir.path(),
+            "[logging]
+level = \"trace\"
+[launch]
+separate_window = true
+",
+        );
+        let cfg = parse_config_file(&path).unwrap();
+        assert_eq!(cfg.logging.level, "trace");
+        assert!(cfg.launch.separate_window);
+    }
+
+    #[test]
     fn validation_rejects_bad_pre_launch() {
         let dir = tempfile::tempdir().unwrap();
         let path = write_cfg(dir.path(), "[launch]\npre_launch = \"bogus\"\n");

@@ -29,6 +29,12 @@ fn run(cli: Cli) -> anyhow::Result<u8> {
         create_if_missing: true,
     };
     let config = load_config(&opts)?;
+    tracing::debug!(
+        "配置已加载 | config loaded: backend={}, level={}, separate_window={}",
+        config.backend.backend,
+        config.logging.level,
+        config.launch.separate_window
+    );
 
     // 2. 解析语言: CLI -L > config i18n.lang > 系统 locale
     let lang = resolve_lang(cli.global.lang.as_deref().or(Some(&config.i18n.lang)));

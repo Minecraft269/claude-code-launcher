@@ -5,10 +5,12 @@ use anyhow::{Context, Result};
 use std::fs;
 use std::io::IsTerminal;
 use std::path::PathBuf;
+use std::str::FromStr;
+use tracing_subscriber::filter::LevelFilter;
+use tracing_subscriber::fmt;
 use tracing_subscriber::fmt::format::FmtSpan;
 use tracing_subscriber::layer::{Layer, SubscriberExt};
 use tracing_subscriber::util::SubscriberInitExt;
-use tracing_subscriber::{EnvFilter, fmt};
 
 use super::rotation;
 
@@ -36,9 +38,11 @@ static CURRENT_LOG: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
 /// 初始化日志系统。
 pub fn init_logging(opts: &LoggingOptions) -> Result<PathBuf> {
-    let filter = EnvFilter::new(resolve_level(&opts.level));
+    // 显式级别过滤 (LevelFilter), 应用到每个 fmt layer 上。
+    // 注意: EnvFilter 作为 Vec 中普通 layer 不会过滤兄弟 fmt layer, 故用 with_filter。
+    let level_filter =
+        LevelFilter::from_str(&resolve_level(&opts.level)).unwrap_or(LevelFilter::INFO);
 
-    // 使用动态分发 (Box<dyn Layer>) 避免链式叠加导致的类型不匹配。
     let mut layers: Vec<Box<dyn Layer<tracing_subscriber::registry::Registry> + Send + Sync>> =
         Vec::new();
 
@@ -47,6 +51,7 @@ pub fn init_logging(opts: &LoggingOptions) -> Result<PathBuf> {
             .with_ansi(std::io::stderr().is_terminal())
             .with_target(false)
             .with_writer(std::io::stderr)
+            .with_filter(level_filter)
             .boxed();
         layers.push(console);
     }
@@ -61,14 +66,13 @@ pub fn init_logging(opts: &LoggingOptions) -> Result<PathBuf> {
                 fs::File::options().append(true).open(&file_path).expect("open log file")
             })
             .with_span_events(FmtSpan::NEW | FmtSpan::CLOSE)
+            .with_filter(level_filter)
             .boxed();
         layers.push(file_layer);
         Some(path)
     } else {
         None
     };
-
-    layers.push(Box::new(filter));
 
     tracing_subscriber::registry().with(layers).try_init().context("init tracing subscriber")?;
 
